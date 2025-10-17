@@ -1,48 +1,26 @@
 using System.Reflection;
-using OpenTelemetry.Logs;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
+using OtelTest.Api.Middlewares;
 using Scalar.AspNetCore;
 
 namespace OtelTest.Api.Setups;
 
 public static class AppSetup
 {
+    /// <summary>
+    /// Setup the WebApplicationBuilder with configurations, logging, OpenTelemetry, and services.
+    /// </summary>
+    /// <param name="builder"></param>
+    /// <returns></returns>
     public static WebApplicationBuilder Setup(this WebApplicationBuilder builder)
     {
         builder.Configuration.AddEnvironmentVariables();
         builder.Configuration.AddUserSecrets(Assembly.GetExecutingAssembly());
 
         builder.Logging.ClearProviders();
-        builder.Logging.AddOpenTelemetry(loggingBuilder =>
-        {
-            loggingBuilder.IncludeFormattedMessage = true;
-            loggingBuilder.IncludeScopes = true;
-            loggingBuilder.ParseStateValues = true;
-            loggingBuilder.SetResourceBuilder(
-                ResourceBuilder.CreateDefault().AddService("OtelTest.Api")
-            );
-            loggingBuilder.AddConsoleExporter();
-            loggingBuilder.AddOtlpExporter();
-        });
 
-        builder
-            .Services.AddOpenTelemetry()
-            .WithTracing(tracingBuilder =>
-                tracingBuilder
-                    .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("OtelTest.Api"))
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
-                    .AddOtlpExporter()
-            )
-            .WithMetrics(metricsBuilder =>
-                metricsBuilder
-                    .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("OtelTest.Api"))
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
-                    .AddOtlpExporter()
-            );
+        builder.SetupOpenTelemetry();
+
+        builder.SetupSerilogLogging();
 
         // Add services to the container.
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -53,16 +31,17 @@ public static class AppSetup
         return builder;
     }
 
+    /// <summary>
+    /// Setup the WebApplication with middleware, controllers, and OpenAPI.
+    /// </summary>
+    /// <param name="app"></param>
+    /// <returns></returns>
     public static WebApplication Setup(this WebApplication app)
     {
-        // Configure the HTTP request pipeline.
-        if (app.Environment.IsDevelopment())
-        {
-            app.MapOpenApi();
-        }
-
+        app.MapOpenApi();
         app.MapControllers();
         app.MapScalarApiReference();
+        app.UseMiddleware<TracingMiddleware>();
 
         return app;
     }
