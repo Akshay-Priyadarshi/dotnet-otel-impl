@@ -1,6 +1,4 @@
-
-
-namespace OtelTest.Api.Dtos;
+namespace OtelTest.Api.Models;
 
 record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
 {

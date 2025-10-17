@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using OtelTest.Api.Dtos;
+using OtelTest.Api.Models;
 
 namespace OtelTest.Api.Controllers
 {
